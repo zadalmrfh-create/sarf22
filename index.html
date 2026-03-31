@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>امتحان إلكتروني</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;family=Amiri:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      height: 100%;
+    }
+    body {
+      margin: 0;
+      font-family: "Cairo", sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(234, 179, 8, 0.18), transparent 28%),
+        radial-gradient(circle at bottom left, rgba(180, 83, 9, 0.18), transparent 28%),
+        linear-gradient(135deg, #7c2d12 0%, #431407 48%, #1c1917 100%);
+      color: #fef7ed;
+    }
+    .paper-pattern {
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .glass-card {
+      background: rgba(255, 251, 235, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 251, 235, 0.16);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
+    }
+    .question-card {
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .question-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 35px rgba(0,0,0,0.18);
+    }
+    .answer-input, .answer-textarea {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #fff7ed;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+    .answer-input::placeholder, .answer-textarea::placeholder {
+      color: rgba(255,247,237,0.55);
+    }
+    .answer-input:focus, .answer-textarea:focus {
+      outline: none;
+      border-color: #f59e0b;
+      background: rgba(255,255,255,0.11);
+      transform: scale(1.01);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+    }
+    .tf-option {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+      color: #fffbeb;
+      transition: all 0.2s ease;
+    }
+    .tf-option:hover {
+      background: rgba(255,255,255,0.11);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+    .tf-option.selected {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1c1917;
+      border-color: transparent;
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.28);
+    }
+    .fade-up {
+      animation: fadeUp 0.7s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .section-title {
+      font-family: "Amiri", serif;
+      letter-spacing: 0.3px;
+    }
+    .result-badge {
+      background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(251,191,36,0.14));
+      border: 1px solid rgba(251,191,36,0.26);
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto paper-pattern">
+   <div class="w-full max-w-6xl mx-auto px-4 py-6 md:px-8 md:py-10">
+    <header class="glass-card rounded-[28px] p-6 md:p-8 fade-up" aria-label="مقدمة الامتحان">
+     <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+      <div class="max-w-3xl">
+       <div class="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-4 py-2 text-sm text-amber-100 border border-amber-200/15 mb-4">
+        <i data-lucide="book-open-check" class="w-4 h-4"></i> <span>نموذج امتحان إلكتروني تفاعلي</span>
+       </div>
+       <h1 id="examTitle" class="section-title text-3xl md:text-5xl font-bold leading-tight text-amber-50">امتحان إلكتروني في الصرف</h1>
+       <p id="examSubtitle" class="mt-3 text-sm md:text-lg leading-8 text-amber-50/85">أجب عن الأسئلة التالية، ثم اضغط على زر التسليم في النهاية لمراجعة إجاباتك بسرعة وبشكل منظم.</p>
+      </div>
+      <div class="glass-card rounded-3xl p-4 md:p-5 min-w-[260px]">
+       <label for="studentName" id="studentNameLabel" class="block text-sm font-semibold text-amber-100 mb-2">اسم الطالب</label> <input id="studentName" type="text" class="answer-input w-full rounded-2xl px-4 py-3 text-sm" placeholder="اكتب اسمك هنا"> <button id="startBtn" class="mt-3 w-full rounded-2xl bg-amber-500 text-stone-950 font-bold px-4 py-3 hover:bg-amber-400 transition focus:outline-none focus:ring-4 focus:ring-amber-200/30"> ابدأ الامتحان </button>
+      </div>
+     </div>
+    </header>
+    <main class="mt-6 grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-6" aria-label="محتوى الامتحان">
+     <section id="examArea" class="space-y-6 fade-up" style="animation-delay: .08s;">
+      <article class="glass-card rounded-[26px] p-5 md:p-6 question-card">
+       <div class="flex items-center gap-3 mb-4">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400 text-stone-950 font-extrabold">
+         1
+        </div>
+        <div>
+         <h2 class="section-title text-2xl font-bold text-amber-50">أسئلة الصواب والخطأ</h2>
+         <p class="text-sm text-amber-50/70">اختر √ أو × لكل عبارة.</p>
+        </div>
+       </div>
+       <div id="tfList" class="space-y-4">
+       </div>
+      </article>
+      <article class="glass-card rounded-[26px] p-5 md:p-6 question-card">
+       <div class="flex items-center gap-3 mb-4">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400 text-stone-950 font-extrabold">
+         2
+        </div>
+        <div>
+         <h2 class="section-title text-2xl font-bold text-amber-50">علل لما يأتي</h2>
+         <p class="text-sm text-amber-50/70">اكتب التعليل بإيجاز ووضوح.</p>
+        </div>
+       </div>
+       <div class="space-y-4">
+        <div class="rounded-3xl border border-white/10 bg-white/5 p-4">
+         <p class="leading-8 text-amber-50">الفعل: <span class="font-bold text-amber-300">(أعجز)</span> صحيح سالم، والفعل: <span class="font-bold text-amber-300">(أمر)</span> صحيح مهموز.</p><label for="reasonAnswer" class="block mt-4 mb-2 text-sm font-semibold text-amber-100">إجابتك</label> <textarea id="reasonAnswer" rows="4" class="answer-textarea w-full rounded-2xl px-4 py-3 text-sm" placeholder="اكتب التعليل هنا..."></textarea>
+        </div>
+       </div>
+      </article>
+      <article class="glass-card rounded-[26px] p-5 md:p-6 question-card">
+       <div class="flex items-center gap-3 mb-4">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400 text-stone-950 font-extrabold">
+         3
+        </div>
+        <div>
+         <h2 class="section-title text-2xl font-bold text-amber-50">استخراج من الفقرة</h2>
+         <p class="text-sm text-amber-50/70">اقرأ الفقرة ثم أجب عن المطلوب.</p>
+        </div>
+       </div>
+       <div class="rounded-[24px] border border-amber-100/10 bg-stone-950/25 p-5">
+        <p class="leading-9 text-[1rem] md:text-[1.05rem] text-amber-50/95">"إن عدم استخدام العقل يُعد تنازلاً من الإنسان عن إنسانيته، ويُعد في الوقت نفسه من أكبر الذنوب والخطايا التي يرتكبها في حق نفسه، والتي تؤدي إلى موارد الهلكة، وتكاد تزلزل كيان المجتمعات القائمة أركانها على التفكر والتدبر، فتأمل ذلك، واعلم أنه ليس للتقدم من سبيل إلا عن طريق العقل والعلم الهادف."</p>
+       </div>
+       <div id="extractList" class="space-y-4 mt-5"></div>
+      </article>
+      <article class="glass-card rounded-[26px] p-5 md:p-6 question-card">
+       <div class="flex items-center gap-3 mb-4">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400 text-stone-950 font-extrabold">
+         4
+        </div>
+        <div>
+         <h2 class="section-title text-2xl font-bold text-amber-50">الأسئلة المقالية والمهارات اللغوية</h2>
+         <p class="text-sm text-amber-50/70">أجب في الخانات التالية.</p>
+        </div>
+       </div>
+       <div id="essayList" class="space-y-4"></div>
+      </article>
+      <article class="glass-card rounded-[26px] p-5 md:p-6 question-card">
+       <div class="flex items-center gap-3 mb-4">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400 text-stone-950 font-extrabold">
+         5
+        </div>
+        <div>
+         <h2 class="section-title text-2xl font-bold text-amber-50">أكمل الجدول</h2>
+         <p class="text-sm text-amber-50/70">اكتب نوع الفعل وسبب ذلك.</p>
+        </div>
+       </div>
+       <div class="overflow-x-auto rounded-[24px] border border-white/10">
+        <table class="w-full text-sm text-right">
+         <thead class="bg-amber-400 text-stone-950">
+          <tr>
+           <th class="px-4 py-3 font-bold">الفعل</th>
+           <th class="px-4 py-3 font-bold">نوعه</th>
+           <th class="px-4 py-3 font-bold">السبب</th>
+          </tr>
+         </thead>
+         <tbody id="tableBody" class="bg-white/5"></tbody>
+        </table>
+       </div>
+       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+        <div class="rounded-3xl border border-white/10 bg-white/5 p-4">
+         <label for="mudaf3i" class="block mb-2 text-sm font-semibold text-amber-100">مثال على فعل مضعف ثلاثي</label> <input id="mudaf3i" type="text" class="answer-input w-full rounded-2xl px-4 py-3 text-sm" placeholder="اكتب المثال">
+        </div>
+        <div class="rounded-3xl border border-white/10 bg-white/5 p-4">
+         <label for="mudaf4i" class="block mb-2 text-sm font-semibold text-amber-100">مثال على فعل مضعف رباعي</label> <input id="mudaf4i" type="text" class="answer-input w-full rounded-2xl px-4 py-3 text-sm" placeholder="اكتب المثال">
+        </div>
+       </div>
+      </article>
+      <div class="flex flex-col sm:flex-row gap-3">
+       <button id="submitBtn" class="flex-1 rounded-2xl bg-amber-500 text-stone-950 font-extrabold px-5 py-4 hover:bg-amber-400 transition focus:outline-none focus:ring-4 focus:ring-amber-200/30"> تسليم الامتحان </button> <button id="resetBtn" class="rounded-2xl border border-white/15 bg-white/5 text-amber-50 font-bold px-5 py-4 hover:bg-white/10 transition focus:outline-none focus:ring-4 focus:ring-white/10"> إعادة تعبئة </button>
+      </div>
+      <section id="resultCard" class="hidden glass-card rounded-[26px] p-5 md:p-6" aria-live="polite">
+       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+         <h2 id="resultTitle" class="section-title text-3xl font-bold text-amber-50">نتيجة الامتحان</h2>
+         <p class="text-amber-50/75 mt-2">تم استلام إجاباتك بنجاح. يمكنك مراجعة الملخص التالي.</p>
+        </div>
+        <div class="result-badge rounded-3xl px-5 py-4">
+         <div class="text-sm text-amber-100">
+          عدد الأسئلة المجاب عنها
+         </div>
+         <div id="answeredCount" class="text-3xl font-extrabold text-amber-300">
+          0
+         </div>
+        </div>
+       </div>
+       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+        <div class="rounded-3xl bg-white/5 border border-white/10 p-4">
+         <div class="text-sm text-amber-100">
+          اسم الطالب
+         </div>
+         <div id="studentResult" class="mt-2 text-lg font-bold text-amber-50">
+          —
+         </div>
+        </div>
+        <div class="rounded-3xl bg-white/5 border border-white/10 p-4">
+         <div class="text-sm text-amber-100">
+          نسبة الإنجاز
+         </div>
+         <div id="completionRate" class="mt-2 text-lg font-bold text-amber-50">
+          0%
+         </div>
+        </div>
+        <div class="rounded-3xl bg-white/5 border border-white/10 p-4">
+         <div class="text-sm text-amber-100">
+          الحالة
+         </div>
+         <div id="submissionState" class="mt-2 text-lg font-bold text-amber-50">
+          بانتظار التسليم
+         </div>
+        </div>
+       </div>
+       <div class="mt-6 rounded-[24px] border border-white/10 bg-white/5 p-5">
+        <h3 class="section-title text-lg font-bold text-amber-50 mb-3">التقييم الإجمالي</h3>
+        <div class="space-y-3">
+         <div>
+          <div class="flex items-center justify-between mb-2"><span class="text-amber-100 text-sm font-semibold">درجة الإنجاز</span> <span id="scorePercentage" class="text-2xl font-extrabold text-amber-300">0%</span>
+          </div>
+          <div class="rounded-full bg-white/10 h-5 overflow-hidden">
+           <div id="scoreBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-400 transition-all duration-500" style="width:0%"></div>
+          </div>
+         </div>
+         <div class="grid grid-cols-3 gap-3 mt-4">
+          <div class="rounded-2xl bg-amber-500/20 border border-amber-400/30 p-3 text-center">
+           <div class="text-xs text-amber-200">
+            ممتاز
+           </div>
+           <div class="text-sm font-bold text-amber-50">
+            90-100%
+           </div>
+          </div>
+          <div class="rounded-2xl bg-amber-500/15 border border-amber-400/20 p-3 text-center">
+           <div class="text-xs text-amber-200">
+            جيد جداً
+           </div>
+           <div class="text-sm font-bold text-amber-50">
+            75-89%
+           </div>
+          </div>
+          <div class="rounded-2xl bg-amber-500/10 border border-amber-400/10 p-3 text-center">
+           <div class="text-xs text-amber-200">
+            جيد
+           </div>
+           <div class="text-sm font-bold text-amber-50">
+            60-74%
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+       <div class="mt-6 rounded-[24px] border border-white/10 bg-white/5 p-5">
+        <h3 class="section-title text-xl font-bold text-amber-50 mb-4">إرسال النتائج للمعلم</h3>
+        <div class="flex flex-col sm:flex-row gap-3"><input id="teacherPhone" type="tel" class="answer-input flex-1 rounded-2xl px-4 py-3 text-sm" placeholder="رقم الواتساب للمعلم (مثال: +966501234567)"> <button id="sendToTeacherBtn" class="rounded-2xl bg-green-500 hover:bg-green-600 text-white font-bold px-5 py-3 transition focus:outline-none focus:ring-4 focus:ring-green-200/30 whitespace-nowrap flex items-center justify-center gap-2"> <i data-lucide="send" class="w-4 h-4"></i> <span id="sendButtonText">إرسال عبر واتساب</span> </button>
+        </div>
+        <p id="sendStatus" class="mt-3 text-sm text-amber-50/70"></p>
+       </div>
+      </section>
+     </section>
+     <aside class="space-y-6 fade-up" style="animation-delay: .14s;" aria-label="لوحة جانبية">
+      <div class="glass-card rounded-[26px] p-5">
+       <h2 class="section-title text-2xl font-bold text-amber-50 mb-4">تعليمات سريعة</h2>
+       <ul class="space-y-3 text-sm leading-7 text-amber-50/80">
+        <li>• اكتب اسم الطالب أولاً ثم ابدأ الامتحان.</li>
+        <li>• يمكنك الإجابة في أي ترتيب يناسبك.</li>
+        <li>• زر التسليم يعرض لك ملخصًا سريعًا لمدى اكتمال الإجابات.</li>
+        <li>• هذا النموذج مناسب للتحويل لاحقًا إلى نسخة بدرجات وتصحيح تلقائي.</li>
+       </ul>
+      </div>
+      <div class="glass-card rounded-[26px] p-5">
+       <h2 class="section-title text-2xl font-bold text-amber-50 mb-4">التقدم</h2>
+       <div class="rounded-full bg-white/10 h-4 overflow-hidden">
+        <div id="progressBar" class="h-full rounded-full bg-amber-400 transition-all duration-300" style="width:0%"></div>
+       </div>
+       <p id="progressText" class="mt-3 text-sm text-amber-50/75">لم تبدأ بعد</p>
+      </div>
+      <div class="glass-card rounded-[26px] p-5">
+       <h2 class="section-title text-2xl font-bold text-amber-50 mb-3">ملاحظة</h2>
+       <p id="footerNote" class="text-sm leading-8 text-amber-50/75">إذا أحببت، أستطيع تحويل هذا لاحقًا إلى نسخة بدرجات، وتصحيح فوري، وتصدير منظم للطباعة.</p>
+      </div>
+     </aside>
+    </main>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      exam_title: "امتحان إلكتروني في الصرف",
+      exam_subtitle: "أجب عن الأسئلة التالية، ثم اضغط على زر التسليم في النهاية لمراجعة إجاباتك بسرعة وبشكل منظم.",
+      student_name_label: "اسم الطالب",
+      start_button_text: "ابدأ الامتحان",
+      submit_button_text: "تسليم الامتحان",
+      result_title: "نتيجة الامتحان",
+      footer_note: "إذا أحببت، أستطيع تحويل هذا لاحقًا إلى نسخة بدرجات، وتصحيح فوري، وتصدير منظم للطباعة.",
+      teacher_email_label: "بريد المعلم",
+      send_button_text: "إرسال للمعلم",
+      background_color: "#431407",
+      surface_color: "#fff7ed",
+      text_color: "#fef7ed",
+      primary_action_color: "#f59e0b",
+      secondary_action_color: "#fcd34d",
+      font_family: "Cairo",
+      font_size: 16
+    };
+
+    const tfQuestions = [
+      "الفعل: (أعرب) صحيح سالم.",
+      "الفعل: (عظم) مضعف ثلاثي.",
+      "الفعل: (مر) صحيح سالم.",
+      "الفعل: (اسْتَغْفِرُ) صحيح سالم.",
+      "الفعل: (علم) مزيد بالتضعيف، والفعل: (مر) مضعف ثلاثي.",
+      "الفعل: (خذ) مهموز بالفاء والفعل: (سل) مهموز العين.",
+      "الفعل: (قُلْقَلَ) مضعف رباعي والفعل: (اسْتَمَد) مضعف ثلاثي."
+    ];
+
+    const extractQuestions = [
+      "فعلاً سالماً، وَزِنْهُ.",
+      "فعلاً مهموزاً، وَزِنْهُ.",
+      "فعلاً مبنياً للمجهول، وحدد نائبه.",
+      "فعلاً متعدياً، وحدد مفعوله.",
+      "فعلاً مضعفاً، وبين نوعه.",
+      "فعلاً جامداً، وبين نوعه.",
+      "فعلاً متصرفاً تصرفاً ناقصاً، وَزِنْهُ.",
+      "فعلاً متصرفاً تصرفاً تاماً، وَزِنْهُ."
+    ];
+
+    const essayQuestions = [
+      "كيف تكشف في معجمك عن: (تنازلاً - التفكر - التدبر)؟",
+      "مثل لما يأتي في جملة مفيدة: فعل سالم وزنه (فعل).",
+      "مثل لما يأتي في جملة مفيدة: فعل مهموز وزنه (فعل).",
+      "اذكر المصطلح الصرفي لما يأتي: ما خلت أصوله من أحرف العلة، والهمزة، والتضعيف.",
+      "اذكر المصطلح الصرفي لما يأتي: ما خلا من أحرف العلة، وجاءت أحد أصوله همزة.",
+      "ما المقصود بالفعل الصحيح؟ وما أنواعه؟ مثل لما تقول.",
+      "ما كانت عينه ولامه من جنس واحد.",
+      "ما كانت فاؤه وعينه من جنس لاميه."
+    ];
+
+    const tableWords = ["اهتز", "زعزع", "جاهد", "أمر"];
+
+    const tfAnswers = new Map();
+
+    const tfList = document.getElementById("tfList");
+    const extractList = document.getElementById("extractList");
+    const essayList = document.getElementById("essayList");
+    const tableBody = document.getElementById("tableBody");
+    const progressBar = document.getElementById("progressBar");
+    const progressText = document.getElementById("progressText");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const startBtn = document.getElementById("startBtn");
+    const resultCard = document.getElementById("resultCard");
+
+    function createTfItem(text, index) {
+      const wrap = document.createElement("div");
+      wrap.className = "rounded-3xl border border-white/10 bg-white/5 p-4";
+
+      const p = document.createElement("p");
+      p.className = "leading-8 text-amber-50 mb-4";
+      p.textContent = `${index + 1}) ${text}`;
+
+      const row = document.createElement("div");
+      row.className = "flex flex-wrap gap-3";
+
+      const trueBtn = document.createElement("button");
+      trueBtn.type = "button";
+      trueBtn.className = "tf-option rounded-2xl px-5 py-2.5 font-bold focus:outline-none focus:ring-4 focus:ring-amber-200/20";
+      trueBtn.textContent = "√ صحيحة";
+
+      const falseBtn = document.createElement("button");
+      falseBtn.type = "button";
+      falseBtn.className = "tf-option rounded-2xl px-5 py-2.5 font-bold focus:outline-none focus:ring-4 focus:ring-amber-200/20";
+      falseBtn.textContent = "× خطأ";
+
+      function selectAnswer(value) {
+        tfAnswers.set(index, value);
+        trueBtn.classList.toggle("selected", value === "true");
+        falseBtn.classList.toggle("selected", value === "false");
+        updateProgress();
+      }
+
+      trueBtn.addEventListener("click", () => selectAnswer("true"));
+      falseBtn.addEventListener("click", () => selectAnswer("false"));
+
+      row.appendChild(trueBtn);
+      row.appendChild(falseBtn);
+      wrap.appendChild(p);
+      wrap.appendChild(row);
+      return wrap;
+    }
+
+    function createTextQuestion(text, index, prefix, rows) {
+      const wrap = document.createElement("div");
+      wrap.className = "rounded-3xl border border-white/10 bg-white/5 p-4";
+
+      const label = document.createElement("label");
+      label.className = "block leading-8 text-amber-50 mb-3";
+      label.setAttribute("for", `${prefix}_${index}`);
+      label.textContent = `${index + 1}) ${text}`;
+
+      const area = document.createElement("textarea");
+      area.id = `${prefix}_${index}`;
+      area.rows = rows;
+      area.className = "answer-textarea w-full rounded-2xl px-4 py-3 text-sm";
+      area.placeholder = "اكتب إجابتك هنا...";
+      area.addEventListener("input", updateProgress);
+
+      wrap.appendChild(label);
+      wrap.appendChild(area);
+      return wrap;
+    }
+
+    function createTableRow(word, index) {
+      const tr = document.createElement("tr");
+      tr.className = "border-t border-white/10";
+
+      const td1 = document.createElement("td");
+      td1.className = "px-4 py-4 font-bold text-amber-200";
+      td1.textContent = word;
+
+      const td2 = document.createElement("td");
+      td2.className = "px-4 py-4";
+      const inputType = document.createElement("input");
+      inputType.type = "text";
+      inputType.id = `table_type_${index}`;
+      inputType.className = "answer-input w-full rounded-2xl px-3 py-2.5 text-sm";
+      inputType.placeholder = "النوع";
+      inputType.addEventListener("input", updateProgress);
+
+      const td3 = document.createElement("td");
+      td3.className = "px-4 py-4";
+      const inputReason = document.createElement("input");
+      inputReason.type = "text";
+      inputReason.id = `table_reason_${index}`;
+      inputReason.className = "answer-input w-full rounded-2xl px-3 py-2.5 text-sm";
+      inputReason.placeholder = "السبب";
+      inputReason.addEventListener("input", updateProgress);
+
+      td2.appendChild(inputType);
+      td3.appendChild(inputReason);
+
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      tr.appendChild(td3);
+
+      return tr;
+    }
+
+    tfQuestions.forEach((q, i) => tfList.appendChild(createTfItem(q, i)));
+    extractQuestions.forEach((q, i) => extractList.appendChild(createTextQuestion(q, i, "extract", 3)));
+    essayQuestions.forEach((q, i) => essayList.appendChild(createTextQuestion(q, i, "essay", 3)));
+    tableWords.forEach((w, i) => tableBody.appendChild(createTableRow(w, i)));
+
+    document.getElementById("reasonAnswer").addEventListener("input", updateProgress);
+    document.getElementById("studentName").addEventListener("input", updateProgress);
+    document.getElementById("mudaf3i").addEventListener("input", updateProgress);
+    document.getElementById("mudaf4i").addEventListener("input", updateProgress);
+
+    function getAnsweredCount() {
+      let answered = 0;
+      let total = 0;
+
+      total += 1;
+      if (document.getElementById("studentName").value.trim()) answered++;
+
+      total += tfQuestions.length;
+      answered += tfAnswers.size;
+
+      total += 1;
+      if (document.getElementById("reasonAnswer").value.trim()) answered++;
+
+      extractQuestions.forEach((_, i) => {
+        total++;
+        if (document.getElementById(`extract_${i}`).value.trim()) answered++;
+      });
+
+      essayQuestions.forEach((_, i) => {
+        total++;
+        if (document.getElementById(`essay_${i}`).value.trim()) answered++;
+      });
+
+      tableWords.forEach((_, i) => {
+        total += 2;
+        if (document.getElementById(`table_type_${i}`).value.trim()) answered++;
+        if (document.getElementById(`table_reason_${i}`).value.trim()) answered++;
+      });
+
+      total += 2;
+      if (document.getElementById("mudaf3i").value.trim()) answered++;
+      if (document.getElementById("mudaf4i").value.trim()) answered++;
+
+      return { answered, total };
+    }
+
+    function updateProgress() {
+      const { answered, total } = getAnsweredCount();
+      const percent = Math.round((answered / total) * 100);
+      progressBar.style.width = `${percent}%`;
+      progressText.textContent = answered === 0 ? "لم تبدأ بعد" : `أجبت عن ${answered} من ${total}`;
+    }
+
+    startBtn.addEventListener("click", function() {
+      const examTop = document.getElementById("examArea");
+      examTop.scrollIntoView({ behavior: "smooth", block: "start" });
+      startBtn.textContent = "تم البدء";
+      startBtn.disabled = true;
+      startBtn.classList.add("opacity-70", "cursor-not-allowed");
+      updateProgress();
+    });
+
+    submitBtn.addEventListener("click", function() {
+      const { answered, total } = getAnsweredCount();
+      const percent = Math.round((answered / total) * 100);
+      document.getElementById("answeredCount").textContent = answered;
+      document.getElementById("completionRate").textContent = `${percent}%`;
+      document.getElementById("scorePercentage").textContent = `${percent}%`;
+      document.getElementById("scoreBar").style.width = `${percent}%`;
+      document.getElementById("studentResult").textContent = document.getElementById("studentName").value.trim() || "لم يُكتب الاسم";
+      document.getElementById("submissionState").textContent = percent === 100 ? "مكتمل ✓" : "تم التسليم مع وجود خانات غير مكتملة";
+      resultCard.classList.remove("hidden");
+      resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    resetBtn.addEventListener("click", function() {
+      document.getElementById("studentName").value = "";
+      document.getElementById("reasonAnswer").value = "";
+      document.getElementById("mudaf3i").value = "";
+      document.getElementById("mudaf4i").value = "";
+      document.getElementById("teacherPhone").value = "";
+      document.getElementById("sendStatus").textContent = "";
+      document.getElementById("scorePercentage").textContent = "0%";
+      document.getElementById("scoreBar").style.width = "0%";
+
+      extractQuestions.forEach((_, i) => document.getElementById(`extract_${i}`).value = "");
+      essayQuestions.forEach((_, i) => document.getElementById(`essay_${i}`).value = "");
+      tableWords.forEach((_, i) => {
+        document.getElementById(`table_type_${i}`).value = "";
+        document.getElementById(`table_reason_${i}`).value = "";
+      });
+
+      tfAnswers.clear();
+      document.querySelectorAll(".tf-option").forEach(btn => btn.classList.remove("selected"));
+
+      resultCard.classList.add("hidden");
+      startBtn.disabled = false;
+      startBtn.textContent = window.elementSdk && window.elementSdk.config.start_button_text ? window.elementSdk.config.start_button_text : defaultConfig.start_button_text;
+      startBtn.classList.remove("opacity-70", "cursor-not-allowed");
+
+      updateProgress();
+    });
+
+    function applyConfig(config) {
+      const current = { ...defaultConfig, ...config };
+      const baseFont = current.font_family || defaultConfig.font_family;
+      const baseSize = Number(current.font_size || defaultConfig.font_size);
+
+      document.getElementById("examTitle").textContent = current.exam_title;
+      document.getElementById("examSubtitle").textContent = current.exam_subtitle;
+      document.getElementById("studentNameLabel").textContent = current.student_name_label;
+      document.getElementById("startBtn").textContent = current.start_button_text;
+      document.getElementById("submitBtn").textContent = current.submit_button_text;
+      document.getElementById("resultTitle").textContent = current.result_title;
+      document.getElementById("footerNote").textContent = current.footer_note;
+      document.getElementById("sendButtonText").textContent = current.send_button_text;
+      document.getElementById("teacherEmail").placeholder = current.teacher_email_label;
+
+      document.body.style.color = current.text_color;
+      document.body.style.fontFamily = `${baseFont}, Cairo, sans-serif`;
+
+      document.getElementById("examTitle").style.fontFamily = `${baseFont}, Amiri, serif`;
+      document.getElementById("examSubtitle").style.fontFamily = `${baseFont}, Cairo, sans-serif`;
+      document.querySelectorAll(".section-title").forEach(el => {
+        el.style.fontFamily = `${baseFont}, Amiri, serif`;
+      });
+
+      document.getElementById("examTitle").style.fontSize = `${baseSize * 2.2}px`;
+      document.getElementById("examSubtitle").style.fontSize = `${baseSize * 1.05}px`;
+      document.querySelectorAll("p, label, input, textarea, button, td, th, li, span, div").forEach(el => {
+        if (!el.classList.contains("section-title") && el.id !== "examTitle") {
+          el.style.fontSize = `${baseSize}px`;
+        }
+      });
+      document.querySelectorAll(".section-title").forEach(el => {
+        if (el.id !== "examTitle" && el.id !== "resultTitle") {
+          el.style.fontSize = `${baseSize * 1.6}px`;
+        }
+      });
+      document.getElementById("resultTitle").style.fontSize = `${baseSize * 1.9}px`;
+
+      document.body.style.background = `radial-gradient(circle at top right, rgba(234, 179, 8, 0.18), transparent 28%), radial-gradient(circle at bottom left, rgba(180, 83, 9, 0.18), transparent 28%), linear-gradient(135deg, ${current.background_color} 0%, #431407 48%, #1c1917 100%)`;
+
+      document.querySelectorAll(".glass-card").forEach(card => {
+        card.style.background = hexToRgba(current.surface_color, 0.08);
+        card.style.borderColor = hexToRgba(current.surface_color, 0.16);
+      });
+
+      document.querySelectorAll(".answer-input, .answer-textarea, .tf-option").forEach(el => {
+        el.style.color = current.text_color;
+      });
+
+      document.querySelectorAll("#startBtn, #submitBtn, .bg-amber-500").forEach(btn => {
+        btn.style.background = current.primary_action_color;
+        btn.style.color = "#1c1917";
+      });
+
+      document.getElementById("progressBar").style.background = current.primary_action_color;
+
+      document.querySelectorAll(".result-badge, .inline-flex").forEach(el => {
+        el.style.borderColor = hexToRgba(current.secondary_action_color, 0.35);
+      });
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace("#", "");
+      const bigint = parseInt(clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          applyConfig(config);
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_action_color || defaultConfig.primary_action_color,
+              set: (value) => {
+                config.primary_action_color = value;
+                window.elementSdk.setConfig({ primary_action_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (value) => {
+                config.secondary_action_color = value;
+                window.elementSdk.setConfig({ secondary_action_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["exam_title", config.exam_title || defaultConfig.exam_title],
+          ["exam_subtitle", config.exam_subtitle || defaultConfig.exam_subtitle],
+          ["student_name_label", config.student_name_label || defaultConfig.student_name_label],
+          ["start_button_text", config.start_button_text || defaultConfig.start_button_text],
+          ["submit_button_text", config.submit_button_text || defaultConfig.submit_button_text],
+          ["result_title", config.result_title || defaultConfig.result_title],
+          ["footer_note", config.footer_note || defaultConfig.footer_note],
+          ["teacher_email_label", config.teacher_email_label || defaultConfig.teacher_email_label],
+          ["send_button_text", config.send_button_text || defaultConfig.send_button_text]
+        ])
+      });
+    }
+
+    applyConfig(defaultConfig);
+    updateProgress();
+    lucide.createIcons();
+
+    document.getElementById("sendToTeacherBtn").addEventListener("click", function() {
+      const studentName = document.getElementById("studentName").value.trim();
+      const teacherPhone = document.getElementById("teacherPhone").value.trim();
+      const { answered, total } = getAnsweredCount();
+      const percent = Math.round((answered / total) * 100);
+      const statusEl = document.getElementById("sendStatus");
+      const sendBtn = document.getElementById("sendToTeacherBtn");
+
+      if (!studentName) {
+        statusEl.textContent = "⚠️ يرجى كتابة اسم الطالب أولاً.";
+        statusEl.style.color = "#fca5a5";
+        return;
+      }
+
+      if (!teacherPhone || teacherPhone.length < 10) {
+        statusEl.textContent = "⚠️ يرجى إدخال رقم واتساب صحيح للمعلم.";
+        statusEl.style.color = "#fca5a5";
+        return;
+      }
+
+      // Collect all answers
+      const answers = {
+        studentName,
+        trueOrFalse: [],
+        reasoning: document.getElementById("reasonAnswer").value.trim(),
+        extraction: [],
+        essays: [],
+        table: [],
+        mudaf3i: document.getElementById("mudaf3i").value.trim(),
+        mudaf4i: document.getElementById("mudaf4i").value.trim(),
+        answeredCount: answered,
+        totalCount: total,
+        completionPercent: percent,
+        timestamp: new Date().toLocaleString("ar-EG")
+      };
+
+      // Collect T/F answers
+      tfQuestions.forEach((_, i) => {
+        if (tfAnswers.has(i)) {
+          answers.trueOrFalse.push({ question: i + 1, answer: tfAnswers.get(i) === "true" ? "صحيح" : "خطأ" });
+        }
+      });
+
+      // Collect extraction answers
+      extractQuestions.forEach((_, i) => {
+        const val = document.getElementById(`extract_${i}`).value.trim();
+        if (val) answers.extraction.push({ question: i + 1, answer: val });
+      });
+
+      // Collect essay answers
+      essayQuestions.forEach((_, i) => {
+        const val = document.getElementById(`essay_${i}`).value.trim();
+        if (val) answers.essays.push({ question: i + 1, answer: val });
+      });
+
+      // Collect table answers
+      tableWords.forEach((word, i) => {
+        const type = document.getElementById(`table_type_${i}`).value.trim();
+        const reason = document.getElementById(`table_reason_${i}`).value.trim();
+        if (type || reason) {
+          answers.table.push({ word, type: type || "—", reason: reason || "—" });
+        }
+      });
+
+      // Show loading state
+      sendBtn.disabled = true;
+      const originalText = sendBtn.innerHTML;
+      sendBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> جاري الإرسال...';
+      statusEl.textContent = "⏳ جاري معالجة الإرسال...";
+      statusEl.style.color = "#fde047";
+
+      // Create WhatsApp message with answers
+      const whatsappMessage = `*تقرير إجابات الامتحان*%0A%0A*اسم الطالب:* ${encodeURIComponent(answers.studentName)}%0A*التاريخ:* ${encodeURIComponent(answers.timestamp)}%0A%0A*ملخص الإنجاز:*%0A- عدد الإجابات: ${answers.answeredCount} من ${answers.totalCount}%0A- النسبة: ${answers.completionPercent}%%0A%0A*أسئلة الصواب والخطأ (${answers.trueOrFalse.length}):*%0A${answers.trueOrFalse.map(a => `${a.question}. ${a.answer}`).join("%0A")}%0A%0A*التعليل:*%0A${encodeURIComponent(answers.reasoning || "(لم يتم الإجابة)")}%0A%0A*الاستخراج (${answers.extraction.length}):*%0A${answers.extraction.map(a => `${a.question}. ${a.answer}`).join("%0A")}%0A%0A*الأسئلة المقالية (${answers.essays.length}):*%0A${answers.essays.map(a => `${a.question}. ${a.answer}`).join("%0A")}%0A%0A*جدول الأفعال:*%0A${answers.table.map(a => `${a.word}: النوع=${a.type}, السبب=${a.reason}`).join("%0A")}%0A%0A*الأمثلة:*%0A- مضعف ثلاثي: ${encodeURIComponent(answers.mudaf3i || "(لم يتم)")}, رباعي: ${encodeURIComponent(answers.mudaf4i || "(لم يتم)")}`;
+
+      // Format phone number - remove all non-digits, add country code if needed
+      let phoneFormatted = teacherPhone.replace(/\D/g, '');
+      if (!phoneFormatted.startsWith('966')) {
+        phoneFormatted = '966' + phoneFormatted.slice(-9);
+      }
+
+      // Open WhatsApp with pre-filled message
+      window.open(`https://wa.me/${phoneFormatted}?text=${whatsappMessage}`, '_blank');
+
+      setTimeout(() => {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = originalText;
+        statusEl.textContent = "✅ تم فتح واتساب! أكمل الإرسال من التطبيق.";
+        statusEl.style.color = "#86efac";
+
+        // Store in browser for reference
+        localStorage.setItem(`exam_submission_${Date.now()}`, JSON.stringify(answers));
+      }, 500);
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e4fdff87045121c',t:'MTc3NDk2NTU2OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
